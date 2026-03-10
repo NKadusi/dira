@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הערכת עלות לדירת מחיר למשתכן - Pro Analysis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #301460 0%, #6b215e 100%);
+            --card-bg: rgba(20, 10, 40, 0.92); 
+            --input-bg: rgba(255, 255, 255, 0.08);
+            --text-main: #ffffff;
+            --text-muted: #d1c4e9;
+            --accent: #d886ff; 
+            --success: #00e676;
+            --danger: #ff5252;
+            --border: rgba(255, 255, 255, 0.15);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Heebo', sans-serif;
+            background: var(--primary-gradient);
+            background-attachment: fixed;
+            margin: 0;
+            padding: 0;
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+
+        .header-bg { padding: 40px 20px; text-align: center; }
+        .header-bg h1 { margin: 0; font-size: 2.6rem; font-weight: 800; text-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto 50px;
+            background: var(--card-bg);
+            padding: 35px;
+            border-radius: 28px;
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+        }
+
+        .external-link {
+            display: block; text-align: center; padding: 16px; border-radius: 14px;
+            text-decoration: none; font-weight: 600; margin-bottom: 15px;
+            transition: 0.3s; border: 1px solid var(--border); font-size: 1.1rem;
+        }
+        .moch-link { background: rgba(216, 134, 255, 0.12); color: var(--accent); }
+        .madlan-link { background: rgba(255, 152, 0, 0.12); color: #ffb74d; }
+
+        h3 { color: var(--accent); border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-top: 40px; font-weight: 800; font-size: 1.4rem; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; }
+        .form-group { margin-bottom: 15px; }
+        .full-width { grid-column: 1 / -1; }
+
+        label { display: block; margin-bottom: 12px; font-weight: 600; font-size: 1.15rem; color: #fff; }
+        
+        .input-wrapper { position: relative; }
+        
+        input[type="text"], input[type="number"] {
+            width: 100%; padding: 18px; background: var(--input-bg);
+            border: 1px solid var(--border); border-radius: 16px;
+            color: white; font-size: 1.1rem; font-family: inherit; transition: 0.3s;
+        }
+        input:focus { outline: none; border-color: var(--accent); background: rgba(255,255,255,0.12); }
+        
+        /* עיצוב הסליידרים */
+        .styled-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            outline: none;
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+        .styled-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(216, 134, 255, 0.6);
+            transition: 0.2s transform;
+        }
+        .styled-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+        .styled-slider::-moz-range-thumb {
+            width: 22px; height: 22px; border-radius: 50%; background: var(--accent);
+            cursor: pointer; border: none; box-shadow: 0 0 10px rgba(216, 134, 255, 0.6);
+        }
+
+        .help-text { font-size: 1rem; color: var(--text-muted); margin-top: 8px; display: block; opacity: 0.9; }
+
+        .calc-btn {
+            width: 100%; padding: 22px;
+            background: linear-gradient(135deg, #1e0b4a 0%, #301460 100%);
+            color: #ffffff; border: 2px solid #5d3fd3; border-radius: 20px;
+            font-size: 1.5rem; font-weight: 800; cursor: pointer; margin-top: 30px;
+            animation: breathing-glow 3s infinite ease-in-out;
+        }
+        @keyframes breathing-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(93, 63, 211, 0.4); }
+            50% { box-shadow: 0 0 30px rgba(216, 134, 255, 0.5); border-color: var(--accent); }
+        }
+
+        #results { margin-top: 50px; display: none; }
+
+        #map-wrapper {
+            width: 100%; height: 250px; border-radius: 16px; overflow: hidden;
+            border: 1px solid var(--border); display: none; margin-top: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .apartments-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; }
+        
+        .apt-card { border-radius: 24px; overflow: hidden; transition: 0.3s; box-shadow: 0 10px 20px rgba(0,0,0,0.3); border: 2px solid transparent; }
+        .apt-card.positive { background-color: #f4f6f8; border-color: #b0bec5; }
+        .apt-card.positive .apt-header { background-color: #e0e0e0; color: #2e7d32; }
+        .apt-card.negative { background-color: #fdecea; border-color: #ffcdd2; }
+        .apt-card.negative .apt-header { background-color: #ffcdd2; color: #c62828; }
+
+        .apt-header { padding: 18px; text-align: center; font-weight: 800; font-size: 1.3rem; }
+        .apt-body { padding: 25px; color: #333; }
+
+        .data-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 1.05rem; }
+        .data-row strong { color: #000; }
+        .data-row.total { font-size: 1.25rem; font-weight: 800; margin-top: 15px; border-top: 1px solid #ccc; padding-top: 15px; color: #111; }
+        
+        .apt-card.positive .data-row.total span { color: #2e7d32; }
+        .apt-card.negative .data-row.total span { color: #c62828; }
+
+        .chart-container { height: 140px; margin: 15px 0; } 
+
+        .sensitivity-box { background: #fff3e0; padding: 14px; border-radius: 14px; font-size: 0.95rem; color: #e65100; border-right: 4px solid #ff9800; font-weight: 600; }
+
+        .insights-wrapper { background: rgba(0, 0, 0, 0.25); border-radius: 24px; padding: 30px; margin-top: 40px; border: 1px solid var(--border); }
+        .insight-item { padding: 18px; border-radius: 16px; margin-bottom: 15px; background: rgba(255,255,255,0.03); border-right: 5px solid var(--accent); font-size: 1.1rem; }
+
+        .comparison-table { width: 100%; border-collapse: collapse; margin-top: 20px; color: #fff; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
+        .comparison-table th { background: rgba(255,255,255,0.1); padding: 15px; font-size: 1rem; color: var(--accent); }
+        .comparison-table td { padding: 15px; text-align: center; border-top: 1px solid var(--border); transition: background-color 0.3s; }
+        
+        .row-positive td { background-color: rgba(0, 230, 118, 0.15) !important; }
+        .row-negative td { background-color: rgba(255, 82, 82, 0.2) !important; }
+
+        .action-buttons { display: flex; gap: 15px; margin-top: 40px; }
+        .action-btn { flex: 1; padding: 18px; border-radius: 18px; border: none; font-weight: 800; cursor: pointer; color: white; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.1rem; transition: 0.3s; }
+        .action-btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        
+        .btn-whatsapp { background: #128C7E; } 
+        .btn-print { background: rgba(255,255,255,0.1); border: 1px solid var(--border); }
+
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .action-buttons { flex-direction: column; }
+            .header-bg h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header-bg">
+    <h1>הערכת עלות לדירת מחיר למשתכן</h1>
+</div>
+
+<div class="container" id="main-container">
+    <div class="links-container" data-html2canvas-ignore>
+        <a href="https://dira.moch.gov.il/ProjectsList" target="_blank" class="external-link moch-link">🌍 איתור מחירים רשמיים - משרד השיכון</a>
+        <a href="https://www.madlan.co.il/" target="_blank" class="external-link madlan-link">🏘️ בדיקת שווי שוק עדכני - אתר מדלן</a>
+    </div>
+
+    <div id="calculator-form">
+        <h3>פרטי הפרויקט</h3>
+        <div class="form-section grid-2">
+            <div class="form-group full-width">
+                <label>מיקום הפרויקט / שם שכונה:</label>
+                <input type="text" id="project-address" placeholder="לדוגמה: אופקים, רמת שקד">
+                 <div id="map-wrapper">
+                    <iframe id="google-map-iframe" width="100%" height="100%" frameborder="0" style="border:0;" allowfullscreen="" aria-hidden="false" tabindex="0"></iframe>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>מחיר למ"ר בחוזה (ללא מע"מ):</label>
+                <input type="text" inputmode="numeric" class="format-number" id="project-price" placeholder="לדוגמה: 11,000">
+                <span class="help-text">המחיר למטר שזכית בו (לפני הוספת 18% מע"מ).</span>
+            </div>
+            
+            <div class="form-group">
+                <label>שווי שוק חופשי (משוער) למ"ר:</label>
+                <input type="text" inputmode="numeric" class="format-number" id="market-price" placeholder="לדוגמה: 17,500">
+                <span class="help-text">המחיר שבו נמכרות דירות דומות בשכונה כיום.</span>
+            </div>
+
+            <div class="form-group">
+                <label>גובה מענק מקום (אם קיים):</label>
+                <input type="text" inputmode="numeric" class="format-number" id="project-grant" placeholder="0">
+                <span class="help-text">ביישובי פריפריה (לרוב 40k/60k).</span>
+            </div>
+        </div>
+
+        <h3>נתונים כספיים שלכם</h3>
+        <div class="form-section grid-2">
+            
+            <div class="form-group">
+                <label>סך הון עצמי זמין (₪):</label>
+                <div class="input-wrapper">
+                    <input type="text" inputmode="numeric" class="format-number sync-input" data-slider="equity-slider" id="equity" placeholder="לדוגמה: 300,000" value="300,000">
+                    <input type="range" id="equity-slider" class="styled-slider sync-slider" data-input="equity" min="50000" max="2500000" step="10000" value="300000">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>הכנסה חודשית נטו (₪):</label>
+                <div class="input-wrapper">
+                    <input type="text" inputmode="numeric" class="format-number sync-input" data-slider="income-slider" id="income" placeholder='סה"כ משכורות נטו' value="16,000">
+                    <input type="range" id="income-slider" class="styled-slider sync-slider" data-input="income" min="5000" max="80000" step="500" value="16000">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>גיל הלווה המבוגר ביותר:</label>
+                <div class="input-wrapper">
+                    <input type="number" class="sync-input" data-slider="age-slider" id="age" placeholder="למשל: 32" value="32">
+                    <input type="range" id="age-slider" class="styled-slider sync-slider" data-input="age" min="18" max="70" step="1" value="32">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>ריבית שנתית משוערת (%):</label>
+                <div class="input-wrapper">
+                    <input type="number" class="sync-input" data-slider="interest-slider" id="interest" step="0.1" value="4.8">
+                    <input type="range" id="interest-slider" class="styled-slider sync-slider" data-input="interest" min="1.0" max="10.0" step="0.1" value="4.8">
+                </div>
+            </div>
+        </div>
+        
+        <button type="button" class="calc-btn" onclick="triggerInitialCalculation()" data-html2canvas-ignore>בצע ניתוח כלכלי</button>
+    </div>
+
+    <div id="results">
+         <div id="project-image-container"></div>
+         
+        <div class="apartments-grid" id="apartments-container"></div>
+
+        <div class="insights-wrapper">
+            <h3>💡 ניתוח אסטרטגי ותוכנית פעולה</h3>
+            <div id="insights-list"></div>
+        </div>
+
+        <div class="comparison-table-wrapper">
+            <table class="comparison-table">
+                <thead>
+                    <tr><th>חדרים</th><th>מחיר חוזה</th><th>הון חובה</th><th>משכנתא</th><th>החזר</th></tr>
+                </thead>
+                <tbody id="comparison-tbody"></tbody>
+            </table>
+        </div>
+
+        <div class="action-buttons" data-html2canvas-ignore>
+            <button type="button" class="action-btn btn-whatsapp" onclick="shareWhatsApp()">
+                <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.316 1.592 5.448 0 9.886-4.438 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.818-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
+                שלח סיכום לוואטסאפ
+            </button>
+            <button type="button" class="action-btn btn-print" onclick="takeScreenshot()">
+                📸 שמור כתמונה לגלריה
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- מנוע הוספת פסיקים וסנכרון סליידרים ---
+    const formatInputs = document.querySelectorAll('.format-number');
+    
+    // פונקציה לעדכון פסיקים בשדה הטקסט
+    function formatValueWithCommas(inputElement) {
+        let value = inputElement.value.replace(/[^\d]/g, '');
+        if (value !== '') {
+            inputElement.value = parseInt(value, 10).toLocaleString('en-US');
+        } else {
+            inputElement.value = '';
+        }
+    }
+
+    // סנכרון: כשמקלידים בטקסט -> מעדכן את הסליידר
+    document.querySelectorAll('.sync-input').forEach(input => {
+        input.addEventListener('input', function() {
+            if (this.classList.contains('format-number')) {
+                formatValueWithCommas(this);
+            }
+            const slider = document.getElementById(this.dataset.slider);
+            let cleanVal = parseFloat(this.value.replace(/,/g, ''));
+            if (!isNaN(cleanVal)) {
+                slider.value = cleanVal;
+            }
+            autoCalculate();
+        });
+    });
+
+    // סנכרון: כשגוררים סליידר -> מעדכן את הטקסט
+    document.querySelectorAll('.sync-slider').forEach(slider => {
+        slider.addEventListener('input', function() {
+            const input = document.getElementById(this.dataset.input);
+            if (input.classList.contains('format-number')) {
+                input.value = parseInt(this.value, 10).toLocaleString('en-US');
+            } else {
+                input.value = this.value;
+            }
+            autoCalculate();
+        });
+    });
+
+    function getCleanNumber(id) {
+        const val = document.getElementById(id).value;
+        if (!val) return NaN;
+        return parseFloat(val.replace(/,/g, '')); 
+    }
+
+    let activeCharts = [];
+    const apts = [{ rooms: 3, sqm: 80 }, { rooms: 4, sqm: 100 }, { rooms: 5, sqm: 120 }];
+    let calcTimeout;
+
+    function calcPMT(principal, annualRate, years) {
+        if (principal <= 0) return 0;
+        const r = annualRate / 1200;
+        const n = years * 12;
+        return r === 0 ? principal / n : (principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+    }
+    
+    async function fetchProjectImage(query) {
+        try {
+            const searchTerm = query.split(',')[0].trim();
+            const imgContainer = document.getElementById('project-image-container');
+            if (!searchTerm || searchTerm === "הפרויקט שלך") return;
+
+            const res = await fetch(`https://he.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&piprop=original&titles=${encodeURIComponent(searchTerm)}&origin=*`);
+            const data = await res.json();
+            const pageId = Object.keys(data.query.pages)[0];
+            
+            if (pageId !== "-1" && data.query.pages[pageId].original) {
+                const imgSrc = data.query.pages[pageId].original.source;
+                imgContainer.innerHTML = `<img src="${imgSrc}" style="width:100%; border-radius:24px; margin-bottom:25px; max-height:300px; object-fit:cover;" alt="תמונה">`;
+                imgContainer.style.display = 'block';
+            }
+        } catch (e) {}
+    }
+
+    // חישוב אוטומטי בהשהייה למניעת קריסות (Debounce)
+    function autoCalculate() {
+        if (document.getElementById('results').style.display === "block") {
+            clearTimeout(calcTimeout);
+            calcTimeout = setTimeout(() => {
+                calculateMortgage(false);
+            }, 50); 
+        }
+    }
+
+    function triggerInitialCalculation() {
+        calculateMortgage(true); 
+    }
+
+    function calculateMortgage(isInitialLoad = false) {
+        try {
+            if (activeCharts.length > 0) {
+                activeCharts.forEach(c => { if(c.instance) c.instance.destroy(); });
+                activeCharts = [];
+            }
+
+            const price = getCleanNumber('project-price');
+            const market = getCleanNumber('market-price');
+            const equity = getCleanNumber('equity');
+            const income = getCleanNumber('income');
+            const grant = getCleanNumber('project-grant') || 0;
+            const age = parseInt(document.getElementById('age').value);
+            const interest = parseFloat(document.getElementById('interest').value);
+            const addr = document.getElementById('project-address').value || "הפרויקט שלך";
+
+            if (isNaN(price) || isNaN(market) || isNaN(equity) || isNaN(income) || isNaN(age) || isNaN(interest)) { 
+                if(isInitialLoad) alert("נא למלא את כל השדות החובה"); 
+                return; 
+            }
+
+            const years = Math.min(30, 75 - age);
+            const container = document.getElementById('apartments-container');
+            const tbody = document.getElementById('comparison-tbody');
+            const insights = document.getElementById('insights-list');
+            
+            container.innerHTML = tbody.innerHTML = insights.innerHTML = "";
+            
+            if (isInitialLoad && addr !== "הפרויקט שלך") {
+                const mapWrapper = document.getElementById('map-wrapper');
+                document.getElementById('google-map-iframe').src = `https://maps.google.com/maps?q=${encodeURIComponent(addr)}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+                mapWrapper.style.display = 'block';
+                fetchProjectImage(addr);
+            }
+
+            apts.forEach(apt => {
+                const contractPrice = Math.round((price * apt.sqm * 1.18) - grant);
+                const marketVal = Math.round(market * apt.sqm);
+                const baseLTV = marketVal <= 2100000 ? marketVal : Math.max(2100000, contractPrice);
+                const minFloor = grant > 0 ? 60000 : 100000;
+                const maxLoan = Math.min(baseLTV * 0.75, contractPrice - minFloor);
+                const reqMinEquity = contractPrice - maxLoan;
+                const actualLoan = contractPrice - equity;
+                
+                const pmt = Math.round(calcPMT(actualLoan, interest, years));
+                const pmtStress = Math.round(calcPMT(actualLoan, interest + 0.5, years));
+
+                const isApproved = (equity >= reqMinEquity && pmt <= income * 0.4);
+                const cardTheme = isApproved ? "positive" : "negative";
+                const rowClass = isApproved ? "row-positive" : "row-negative";
+
+                container.innerHTML += `
+                    <div class="apt-card ${cardTheme}">
+                        <div class="apt-header">דירת ${apt.rooms} חדרים</div>
+                        <div class="apt-body">
+                            <div class="data-row"><span>שווי חוזה:</span> <strong>₪${contractPrice.toLocaleString()}</strong></div>
+                            <div class="data-row"><span>הון מינימלי (חוק):</span> <strong>₪${Math.round(reqMinEquity).toLocaleString()}</strong></div>
+                            <div class="data-row total"><span>החזר משוער:</span> <span>₪${pmt.toLocaleString()}</span></div>
+                            <div class="chart-container"><canvas id="chart-${apt.rooms}"></canvas></div>
+                            <div class="sensitivity-box">
+                                📈 <b>מבחן ריבית +0.5%:</b><br> ההחזר יעלה ל-₪${pmtStress.toLocaleString()} (+₪${pmtStress - pmt})
+                            </div>
+                        </div>
+                    </div>`;
+
+                tbody.innerHTML += `<tr class="${rowClass}"><td>${apt.rooms}</td><td>₪${contractPrice.toLocaleString()}</td><td>₪${Math.round(reqMinEquity).toLocaleString()}</td><td>₪${Math.max(0, actualLoan).toLocaleString()}</td><td>₪${pmt.toLocaleString()}</td></tr>`;
+
+                let message = "";
+                if (equity < reqMinEquity) {
+                    message = `🚨 <b>דירת ${apt.rooms} חדרים:</b> חסר הון עצמי של כ-<b>₪${Math.round(reqMinEquity - equity).toLocaleString()}</b>. נסו לגייס את הפער ממקורות נוספים.`;
+                } else if (pmt > income * 0.4) {
+                    const reqIncome = Math.round(pmt / 0.4);
+                    message = `⚠️ <b>דירת ${apt.rooms} חדרים:</b> ההחזר חורג מ-40% מהכנסתכם. תזדקקו להכנסה נטו של <b>₪${reqIncome.toLocaleString()}</b> לאישור.`;
+                } else {
+                    message = `✅ <b>דירת ${apt.rooms} חדרים:</b> הנתונים שלכם מצוינים ואתם עומדים בדרישות הבנק לקבלת אישור!`;
+                }
+                insights.innerHTML += `<div class="insight-item">${message}</div>`;
+
+                if(actualLoan > 0) {
+                    activeCharts.push({ id: `chart-${apt.rooms}`, data: [equity, actualLoan, (pmt * years * 12) - actualLoan] });
+                }
+            });
+
+            insights.innerHTML += `<div class="insight-item" style="border-right-color:#ffb74d">💡 <b>טיפ כלכלי:</b> זכרו שככל שתבחרו בדירה עם החזר חודשי נמוך יותר, כך יישאר לכם יותר כסף פנוי ונזיל בכל חודש להוצאות שוטפות, חיסכון משפחתי או בלת"מים.</div>`;
+
+            document.getElementById('results').style.display = "block";
+            
+            const animationDuration = isInitialLoad ? 500 : 0;
+            
+            setTimeout(() => {
+                activeCharts.forEach(c => {
+                    const ctx = document.getElementById(c.id).getContext('2d');
+                    c.instance = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['הון עצמי', 'קרן משכנתא', 'סך ריבית'],
+                            datasets: [{ data: c.data, backgroundColor: ['#2e7d32', '#1e0b4a', '#d32f2f'], borderWidth: 0 }]
+                        },
+                        options: { 
+                            animation: { duration: animationDuration },
+                            plugins: { legend: { display: false } }, 
+                            cutout: '80%', 
+                            maintainAspectRatio: false 
+                        }
+                    });
+                });
+            }, 50);
+        } catch (e) { console.error(e); }
+    }
+
+    function shareWhatsApp() {
+        const text = encodeURIComponent("ביצעתי בדיקת היתכנות לדירת מחיר למשתכן! המחשבון נתן לי ניתוח של הון עצמי, החזר חודשי ומדד רגישות. 🏘️");
+        window.open(`https://wa.me/?text=${text}`, '_blank');
+    }
+
+    function takeScreenshot() {
+        const container = document.getElementById('main-container');
+        html2canvas(container, {
+            backgroundColor: '#301460', 
+            scale: 2 
+        }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = 'סימולציית_משכנתא_שלי.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+    }
+</script>
+</body>
+</html>
